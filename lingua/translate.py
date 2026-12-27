@@ -1,13 +1,14 @@
 """Russian and Arabic to English with local Argos models. No network calls."""
 from pathlib import Path
+import os
 import re
 
 import ctranslate2
 import sentencepiece
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(os.environ.get('LINGUA_MODEL_DIR', Path(__file__).resolve().parent))
 SCRIPT = re.compile(r'(?P<ru>[А-Яа-яЁё]+)|(?P<ar>[ء-ي]+)')
-KEEP = re.compile(r'(`[^`\n]+`|(?:https?://|www\.|t\.me/)\S+|(?<!\w)@\w+|\n+)')
+KEEP = re.compile(r'(`[^`\n]+`|(?:https?://|tg://|www\.|t\.me/|telegram\.(?:me|dog)/)\S+|(?<!\w)@\w+|\n+)', re.IGNORECASE)
 
 
 

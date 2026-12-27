@@ -1,6 +1,28 @@
 # Install and use Lingua Desktop on Linux
 
-Start with a Linux x86-64 machine, Git, Docker with access to its daemon, Python 3.11 or newer with venv and pip, Jinja2, and curl. Use a terminal for the commands below. A full Telegram Desktop build requires substantial disk space and time. Keep the checkout in a path without spaces. You do not need your Telegram credentials during compilation.
+## Download the AppImage
+
+For Linux x86-64 desktops, download the AppImage and SHA256SUMS from [GitHub Releases](https://github.com/cl0udx18/LinguaDesktop/releases/latest). Use a normal desktop session with graphics drivers. In the directory containing both files, run
+
+```bash
+sha256sum -c SHA256SUMS
+chmod +x LinguaDesktop-1.0.0-x86_64.AppImage
+./LinguaDesktop-1.0.0-x86_64.AppImage
+```
+
+If the checksum fails, stop and download both files from the same release. If FUSE is unavailable or the system blocks mounting, allow about 1 GiB of temporary space and run
+
+```bash
+./LinguaDesktop-1.0.0-x86_64.AppImage --appimage-extract-and-run
+```
+
+Quit an older Lingua instance before starting this one. On first launch, enter your own API ID and hash from [my.telegram.org](https://my.telegram.org) in the setup dialog. The application downloads about 238 MB of Argos models and verifies them before extraction. The models, credentials and login session persist in `~/.local/share/lingua-desktop/`. Keep this directory private. You can replace the AppImage to update the client.
+
+Sign in with Telegram and go to [Translate a chat](#5-translate-a-chat). The rest of the build steps are optional for AppImage users.
+
+## Build from source
+
+Start with a Linux x86-64 machine, Git, Docker with access to its daemon, Python 3.11 or newer with venv and pip, and Jinja2. Use a terminal for the commands below. A full Telegram Desktop build requires substantial disk space and time. Keep the checkout in a path without spaces. You do not need your Telegram credentials during compilation.
 
 ## 1. Get the source
 
@@ -62,11 +84,13 @@ The launcher creates a separate profile in `~/.local/share/lingua-desktop/`. The
 
 ## 5. Translate a chat
 
-Open a chat you have permission to process, select **Translate offline**, and confirm. Visible incoming Russian and Arabic posts and captions are translated to English in batches. Scroll to translate earlier posts. Choose **Show original** to stop. This setting is kept in memory for that chat. Verify names, numbers and links against the original.
+Open a chat you have permission to process, select **Translate offline**, and confirm. Visible incoming Russian and Arabic posts and captions are translated to English in batches. When a title is translated, the channel list and chat header show English followed by the original name. This affects only your local display. Linked labels keep their original destinations and mentions are preserved. Scroll to translate earlier posts. Choose **Show original** to stop. This setting is kept in memory for that chat. Verify names, numbers and links against the original.
 
 Only the **Translate offline** bar uses this local pipeline. The built-in context menu translation is separate. Review [Telegram’s API terms](https://core.telegram.org/api/terms) and [content licensing rules](https://telegram.org/tos/content-licensing), including the restrictions on machine learning. Confirming the dialog does not grant permission.
 
 ## Troubleshooting
+
+- **AppImage model setup failed.** Check that you can reach argos-net.com, have trusted system CA certificates and enough disk space. Restart the AppImage. For a damaged model, quit first and move only the affected model folder under `~/.local/share/lingua-desktop/models/` aside. Leave the rest of the profile intact.
 
 - **Missing client or translator.** Complete steps 2 and 3. Keep the executable, worker and Python environment together in the checkout.
 - **Build runs out of memory.** Reduce the parallelism from 4 to 2 and repeat the build command.

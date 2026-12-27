@@ -97,6 +97,11 @@ QString TopBarNameText(
 			return tr::lng_hidden_author_messages(tr::now);
 		}
 	}
+	if (peer->isChannel()) {
+		if (const auto history = peer->owner().historyLoaded(peer)) {
+			return history->chatListName();
+		}
+	}
 	return peer->topBarNameText();
 }
 
@@ -208,6 +213,15 @@ TopBarWidget::TopBarWidget(
 	}
 
 	using UpdateFlag = Data::PeerUpdate::Flag;
+	session().changes().historyUpdates(
+		Data::HistoryUpdate::Flag::TranslatedTo
+	) | rpl::on_next([=](const Data::HistoryUpdate &change) {
+		if (change.history->peer == titleNamePeer()) {
+			_titleNameVersion = 0;
+			TopBarWidget::update();
+		}
+	}, lifetime());
+
 	session().changes().peerUpdates(
 		UpdateFlag::HasCalls
 		| UpdateFlag::OnlineStatus

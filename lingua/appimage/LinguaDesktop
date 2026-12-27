@@ -1,0 +1,19 @@
+#!/bin/sh
+set -eu
+umask 077
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P)
+bin="$root/usr/bin"
+export LINGUA_MODEL_DIR="$HOME/.local/share/lingua-desktop/models"
+export QT_PLUGIN_PATH="$root/usr/plugins"
+export QT_STYLE_OVERRIDE=Fusion
+export FONTCONFIG_FILE="$root/usr/share/fonts.conf"
+export SPA_PLUGIN_DIR="$root/usr/lib/spa-0.2"
+export PIPEWIRE_MODULE_DIR="$root/usr/lib/pipewire-0.3"
+export PIPEWIRE_CONFIG_DIR="$root/usr/share/pipewire"
+unset QT_QPA_PLATFORM_PLUGIN_PATH QT_QPA_PLATFORMTHEME
+if [ ! -f "$HOME/.local/share/lingua-desktop/api" ] ||
+   [ ! -d "$LINGUA_MODEL_DIR/translate-ru_en-1_9" ] ||
+   [ ! -d "$LINGUA_MODEL_DIR/translate-ar_en-1_0" ]; then
+    "$bin/ld-linux-x86-64.so.2" --library-path "$root/usr/lib" "$bin/setup"
+fi
+exec "$bin/ld-linux-x86-64.so.2" --library-path "$root/usr/lib" "$bin/Telegram" "$@"

@@ -1,0 +1,12 @@
+--- a/Telegram/lib_base/base/integration.cpp
++++ b/Telegram/lib_base/base/integration.cpp
+@@ -53 +53,8 @@
+-	_executableName = info.fileName();
++	_executableName = info.fileName();
++#ifdef Q_OS_LINUX
++	// AppImage uses a bundled loader. Relaunch the wrapper for subprocesses.
++	if (_executableName == u"ld-linux-x86-64.so.2"_q
++		&& QFileInfo::exists(_executableDir + u"LinguaDesktop"_q)) {
++		_executableName = u"LinguaDesktop"_q;
++	}
++#endif

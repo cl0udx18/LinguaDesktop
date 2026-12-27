@@ -9,6 +9,10 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 #include "spellcheck/spellcheck_types.h"
 
+#ifdef Q_OS_LINUX
+#include "platform/linux/lingua_provider.h"
+#endif
+
 class History;
 
 class HistoryTranslation final {
@@ -23,10 +27,19 @@ public:
 	void translateTo(LanguageId id);
 	[[nodiscard]] LanguageId translatedTo() const;
 
+#ifdef Q_OS_LINUX
+	[[nodiscard]] const QString &displayName() const;
+#endif
+
 private:
 	const not_null<History*> _history;
 
 	LanguageId _offerFrom;
 	LanguageId _translatedTo;
+#ifdef Q_OS_LINUX
+	Platform::LinguaProvider _provider;
+	QString _original;
+	QString _display;
+#endif
 
 };

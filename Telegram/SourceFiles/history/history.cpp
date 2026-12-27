@@ -2624,6 +2624,11 @@ bool History::isLinkedCommunityMember() const {
 }
 
 int History::chatListNameVersion() const {
+#ifdef Q_OS_LINUX
+	if (peer->isChannel()) {
+		return 2 * peer->nameVersion() + (chatListName() != peer->name());
+	}
+#endif
 	return peer->nameVersion();
 }
 
@@ -2975,6 +2980,11 @@ bool History::chatListMessageKnown() const {
 }
 
 const QString &History::chatListName() const {
+#ifdef Q_OS_LINUX
+	if (_translation && peer->isChannel() && !peer->monoforumBroadcast()) {
+		return _translation->displayName();
+	}
+#endif
 	if (const auto broadcast = peer->monoforumBroadcast()) {
 		return broadcast->name();
 	}
@@ -4661,6 +4671,7 @@ void History::translateTo(LanguageId id) {
 		return;
 	} else if (!id && !translateOfferedFrom()) {
 		_translation = nullptr;
+		updateChatListEntry();
 		session().changes().historyUpdated(this, UpdateFlag::TranslatedTo);
 	} else {
 		_translation->translateTo(id);

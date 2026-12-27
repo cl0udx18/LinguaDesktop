@@ -11,6 +11,66 @@
 
 namespace Platform {
 
+// Telegram offsets are UTF-16. Keep link targets in Qt and translate only
+// the surrounding text and visible labels. Never infer targets from model output.
+struct LinguaMessage {
+	QString text;
+	EntitiesInText links;
+
+	void prepare(const TextWithEntities &source, QJsonArray &input) {
+		text = source.text;
+		auto offset = 0;
+		for (const auto &entity : source.entities) {
+			const auto type = entity.type();
+			if (type != EntityType::Url && type != EntityType::CustomUrl
+				&& type != EntityType::Mention && type != EntityType::MentionName
+				&& type != EntityType::Email && type != EntityType::Code
+				&& type != EntityType::Pre && type != EntityType::Hashtag
+				&& type != EntityType::BotCommand) {
+				continue;
+			}
+			if (!entity.validForText(text.size()) || entity.offset() < offset) {
+				continue;
+			}
+			input.append(text.mid(offset, entity.offset() - offset));
+			if (type == EntityType::CustomUrl) {
+				input.append(text.mid(entity.offset(), entity.length()));
+			}
+			links.push_back(entity);
+			offset = entity.offset() + entity.length();
+		}
+		input.append(text.mid(offset));
+	}
+
+	Ui::TranslateProviderResult restore(const QJsonArray &output, int &index) const {
+		auto result = TextWithEntities();
+		auto translated = false;
+		const auto append = [&](int start, int length) {
+			const auto value = output.at(index++).toString();
+			translated |= !value.isEmpty();
+			result.text += value.isEmpty() ? text.mid(start, length) : value;
+		};
+		auto offset = 0;
+		for (const auto &link : links) {
+			append(offset, link.offset() - offset);
+			const auto start = int(result.text.size());
+			if (link.type() == EntityType::CustomUrl) {
+				append(link.offset(), link.length());
+			} else {
+				result.text += text.mid(link.offset(), link.length());
+			}
+			result.entities.push_back(EntityInText(
+				link.type(), start, int(result.text.size()) - start, link.data()));
+			offset = link.offset() + link.length();
+		}
+		append(offset, text.size() - offset);
+		if (!translated) {
+			return { .error = Ui::TranslateProviderError::Unknown };
+		}
+		return { .text = std::move(result) };
+	}
+};
+
 class LinguaProvider final : public QObject, public Ui::TranslateProvider {
 public:
 	bool supportsMessageId() const override {
@@ -33,8 +93,9 @@ public:
 			Fn<void(int, Ui::TranslateProviderResult)> doneOne,
 			Fn<void()> doneAll) override {
 		auto input = QJsonArray();
-		for (const auto &request : requests) {
-			input.append(request.text.text);
+		auto messages = std::vector<LinguaMessage>(requests.size());
+		for (auto i = 0; i < requests.size(); ++i) {
+			messages[i].prepare(requests[i].text, input);
 		}
 		const auto process = new QProcess(this);
 		const auto count = input.size();
@@ -44,16 +105,13 @@ public:
 				? QJsonDocument::fromJson(process->readAllStandardOutput()).array()
 				: QJsonArray();
 			const auto guard = QPointer<QProcess>(process);
-			for (auto i = 0; i < count; ++i) {
-				auto result = Ui::TranslateProviderResult();
-				const auto text = (output.size() == count)
-					? output.at(i).toString()
-					: QString();
-				if (!text.isEmpty()) {
-					result.text = TextWithEntities{ .text = text };
-				} else {
-					result.error = Ui::TranslateProviderError::Unknown;
-				}
+			auto index = 0;
+			for (auto i = 0; i < messages.size(); ++i) {
+				auto result = (output.size() == count)
+					? messages[i].restore(output, index)
+					: Ui::TranslateProviderResult{
+						.error = Ui::TranslateProviderError::Unknown,
+					};
 				doneOne(i, std::move(result));
 				if (!guard) {
 					return;

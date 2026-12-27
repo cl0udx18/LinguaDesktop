@@ -12,7 +12,7 @@ from worker import translate_batch
 
 class OfflineTest(unittest.TestCase):
     def test_real_pipe(self):
-        post = "Привет мир!\nمرحبا بالعالم https://example.org/a @test `<b>`"
+        post = "Привет мир!\nمرحبا بالعالم https://example.org/a @test tg://resolve?domain=sample t.me/test/1 `<b>`"
         result = subprocess.run(
             [sys.executable, "-E", "-s", str(Path(__file__).with_name("worker.py"))],
             input=json.dumps(["Already English", post, "خبر هام بشأن تعطيل حسابات فيس"]),
@@ -21,7 +21,7 @@ class OfflineTest(unittest.TestCase):
         self.assertIsNone(original)
         self.assertIn("Hello", mixed)
         self.assertIn("\n", mixed)
-        self.assertIn("https://example.org/a @test `<b>`", mixed)
+        self.assertIn("https://example.org/a @test tg://resolve?domain=sample t.me/test/1 `<b>`", mixed)
         self.assertIn("Facebook", arabic)
         self.assertIsNone(translate.SCRIPT.search(mixed + arabic))
 

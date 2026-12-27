@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lingua Desktop
+Comment=Unofficial Telegram API client with offline translation
+Exec=LinguaDesktop
+Icon=lingua
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupWMClass=LinguaDesktop
